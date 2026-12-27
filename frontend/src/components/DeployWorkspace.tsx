@@ -37,6 +37,7 @@ export function DeployWorkspace({
   onBack,
   onOpenCompute,
   onRefreshState,
+  onStepChange,
   onSubmitted,
   onNotify,
 }: DeployWorkspaceProps) {
@@ -1142,9 +1143,27 @@ export function DeployWorkspace({
   };
 
   const row = rows[safeIdx];
-  if (!row) return null;
+  const spec = row ? getRowModelSpec(row) : null;
+  // The step rail is derived above the empty-state return: a hook behind that branch would
+  // change the hook count on the render where the first row appears, and React unmounts the
+  // whole tree when it sees that.
+  const showContextStep = Boolean(
+    row &&
+      spec &&
+      !spec.isImage &&
+      !spec.isWebApp &&
+      (row.sourceMode === 'library' || row.sourceMode === 'local' || Boolean(row.inspected)),
+  );
+  const stepIds = showContextStep ? [1, 2, 3] : [1, 3];
+  const curStep = !showContextStep && step === 2 ? 1 : Math.min(step, 3);
+  const stepIdx = Math.max(0, stepIds.indexOf(curStep));
 
-  const spec = getRowModelSpec(row);
+  useEffect(() => {
+    onStepChange?.(curStep);
+  }, [curStep, onStepChange]);
+
+  if (!row || !spec) return null;
+
   const rankedTargets = buildRankedTargets(row);
   const chosenTarget = rankedTargets.find((t) => t.id === row.machine) || rankedTargets[0];
   const est =
@@ -1157,13 +1176,6 @@ export function DeployWorkspace({
       : 8192;
   const sshMachine = state.release.machines.find((m) => m.id === row.machine);
   const isCustomCtx = !CONTEXT_PRESETS.includes(row.context);
-  const showContextStep =
-    !spec.isImage &&
-    !spec.isWebApp &&
-    (row.sourceMode === 'library' || row.sourceMode === 'local' || Boolean(row.inspected));
-  const stepIds = showContextStep ? [1, 2, 3] : [1, 3];
-  const curStep = !showContextStep && step === 2 ? 1 : Math.min(step, 3);
-  const stepIdx = Math.max(0, stepIds.indexOf(curStep));
   const stepLabels: Record<number, string> = {
     1: tx('Model Source', '模型来源'),
     2: tx('Context Length', '上下文长度'),
@@ -1355,7 +1367,7 @@ export function DeployWorkspace({
         {/* LEFT COLUMN: Model Source + Context & VRAM Composition */}
         <div
           className={`space-y-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1.5 ${
-            curStep === 3 ? 'lg:col-span-6' : 'mx-auto w-full max-w-[760px]'
+            curStep === 3 ? 'lg:col-span-6' : 'w-full'
           } ${curStep === 3 ? 'hidden' : ''}`}
         >
           {curStep === 1 && (
@@ -1466,7 +1478,7 @@ export function DeployWorkspace({
                     });
                     void requestPlanForModel(rowKey, nextModel, true);
                   }}
-                  className="w-full rounded-xl border border-line-2 bg-surface px-3.5 py-2.5 text-[14px] font-medium text-ink outline-none transition focus:border-ink"
+                  className="w-full rounded-lg border border-line-2 bg-surface px-3.5 py-2.5 text-[14px] font-medium text-ink outline-none transition focus:border-ink"
                 >
                   {localOllamaModels.length > 0 && (
                     <optgroup label={tx('Installed Locally (Ollama)', '本机已安装（Ollama）')}>
@@ -1498,7 +1510,7 @@ export function DeployWorkspace({
                 </select>
 
                 {selectedModelInfo && (
-                  <div className="space-y-1 rounded-xl bg-surface-2 px-3 py-2 text-[14px] text-ink-3">
+                  <div className="space-y-1 rounded-lg bg-surface-2 px-3 py-2 text-[14px] text-ink-3">
                     <div className="flex flex-wrap items-center gap-1.5">
                       {(selectedModelInfo.uses || []).slice(0, 3).map((useTag) => (
                         <span
@@ -1545,7 +1557,7 @@ export function DeployWorkspace({
             )}
 
             {row.sourceMode === 'local' && (
-              <div className="space-y-3 rounded-xl border border-line bg-surface-2 p-3.5 text-[14px]">
+              <div className="space-y-3 rounded-lg border border-line bg-surface-2 p-3.5 text-[14px]">
                 <div className="space-y-2">
                   <div className="flex items-center gap-1.5">
                     <input
@@ -1615,7 +1627,7 @@ export function DeployWorkspace({
           )}
 
           {curStep === 2 && showContextStep && (
-            <section className="rounded-2xl border border-line bg-surface p-5 space-y-3">
+            <section className="rounded-lg border border-line bg-surface p-5 space-y-3">
               <ContextStep
                 row={row}
                 idx={safeIdx}
@@ -1659,7 +1671,7 @@ export function DeployWorkspace({
           <section className="surface-card space-y-3.5 p-4">
             {/* Actionable Optimal Suggestion (ONLY shown when user drifted away from planner recommendation) */}
             {row.plan?.best && !isPlanActive && showContextStep && (
-              <div className="flex items-center justify-between gap-2 rounded-xl border border-ok-line bg-ok-soft/60 px-3 py-2">
+              <div className="flex items-center justify-between gap-2 rounded-lg border border-ok-line bg-ok-soft/60 px-3 py-2">
                 <div className="min-w-0 text-[14px] text-ok">
                   <div className="flex items-center gap-1.5 font-medium">
                     <HugeiconsIcon icon={SparklesIcon} className="h-3.5 w-3.5 shrink-0 text-ok" />
@@ -1713,7 +1725,7 @@ export function DeployWorkspace({
             />
 
             {isColabSelected && colabMeta && (
-              <div className="rounded-xl border border-line bg-surface-2 px-3 py-2.5 text-[14px] text-ink-2">
+              <div className="rounded-lg border border-line bg-surface-2 px-3 py-2.5 text-[14px] text-ink-2">
                 <div className="flex items-center justify-between gap-2">
                   <button
                     type="button"
@@ -2128,7 +2140,7 @@ export function DeployWorkspace({
       </div>
 
       {/* Clean Sticky Bottom Action Bar */}
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-5 py-3.5">
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface px-5 py-3.5">
         <div className="flex min-w-0 items-center gap-2 text-[14px]">
           <HugeiconsIcon icon={Layers01Icon} className="h-4 w-4 shrink-0 text-ink-3" />
           {submitBlocker ? (
@@ -2159,7 +2171,7 @@ export function DeployWorkspace({
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 max-sm:w-full max-sm:flex-col-reverse max-sm:items-stretch">
           {rows.length === 1 && (
             <button
               type="button"
@@ -2172,7 +2184,7 @@ export function DeployWorkspace({
                 });
                 if (fresh.model) void requestPlanForModel(fresh.key, fresh.model, true);
               }}
-              className="inline-flex items-center gap-1 rounded-lg px-2.5 py-2 text-[14px] font-medium text-ink-3 transition hover:bg-surface-3 hover:text-ink"
+              className="inline-flex items-center gap-1 rounded-lg px-2.5 py-2 text-[14px] font-medium text-ink-3 transition hover:bg-surface-3 hover:text-ink max-sm:justify-center"
               title={tx('Deploy multiple models in parallel', '同时并行部署多个模型')}
             >
               <HugeiconsIcon icon={PlusSignIcon} className="h-3.5 w-3.5" />
@@ -2182,7 +2194,7 @@ export function DeployWorkspace({
           <button
             type="button"
             onClick={onBack}
-            className="rounded-lg border border-line bg-surface px-4 py-2 text-[14px] font-medium text-ink-2 transition hover:bg-surface-2"
+            className="rounded-lg border border-line bg-surface px-4 py-2 text-center text-[14px] font-medium text-ink-2 transition hover:bg-surface-2 max-sm:w-full"
           >
             {tx(`Back to ${returnLabel}`, `返回${returnLabel}`)}
           </button>
@@ -2190,7 +2202,7 @@ export function DeployWorkspace({
             <button
               type="button"
               onClick={() => setStep(stepIds[stepIdx - 1])}
-              className="rounded-lg border border-line bg-surface px-4 py-2 text-[14px] font-medium text-ink-2 transition hover:bg-surface-2"
+              className="rounded-lg border border-line bg-surface px-4 py-2 text-center text-[14px] font-medium text-ink-2 transition hover:bg-surface-2 max-sm:w-full"
             >
               {tx('Back', '上一步')}
             </button>
@@ -2199,7 +2211,7 @@ export function DeployWorkspace({
             <button
               type="button"
               onClick={() => setStep(stepIds[stepIdx + 1])}
-              className="inline-flex items-center gap-1.5 rounded-lg solid px-5 py-2 text-[14px] font-medium transition"
+              className="inline-flex items-center gap-1.5 rounded-lg solid px-5 py-2 text-[14px] font-medium transition max-sm:w-full max-sm:justify-center"
             >
               {tx(`Next: ${stepLabels[stepIds[stepIdx + 1]]}`, `下一步：${stepLabels[stepIds[stepIdx + 1]]}`)}
               <HugeiconsIcon icon={ArrowRight01Icon} className="h-3.5 w-3.5" />
@@ -2209,7 +2221,7 @@ export function DeployWorkspace({
               type="button"
               disabled={!canSubmit}
               onClick={() => void handleSubmit()}
-              className="inline-flex items-center gap-1.5 rounded-lg solid px-5 py-2 text-[14px] font-medium transition disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-lg solid px-5 py-2 text-[14px] font-medium transition disabled:opacity-40 max-sm:w-full max-sm:justify-center"
             >
               {submitting ? <HugeiconsIcon icon={Loading03Icon} className="h-3.5 w-3.5 animate-spin" /> : <HugeiconsIcon icon={RocketIcon} className="h-3.5 w-3.5" />}
               {submitting

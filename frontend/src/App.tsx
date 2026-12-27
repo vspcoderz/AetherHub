@@ -74,6 +74,7 @@ export default function App() {
   const [deployReturnView, setDeployReturnView] = useState<ViewId>('services');
   const [deployInitialModel, setDeployInitialModel] = useState<string | undefined>(undefined);
   const [deployInitialMode, setDeployInitialMode] = useState<'library' | 'link' | 'local'>('library');
+  const [deployStep, setDeployStep] = useState(1);
 
   const [connModal, setConnModal] = useState<{
     open: boolean;
@@ -250,6 +251,7 @@ export default function App() {
     }
     setDeployInitialModel(modelId);
     setDeployInitialMode(mode);
+    setDeployStep(1);
     setView('deploy');
   };
 
@@ -433,10 +435,10 @@ export default function App() {
           {navOpen && (
             <div className="fixed inset-0 z-50 lg:hidden">
               <div className="scrim absolute inset-0" onClick={() => setNavOpen(false)} />
-              <div className="absolute top-0 left-0 flex h-full w-[264px] max-w-[84vw] flex-col bg-surface px-3 py-4">
+              <div className="surface-card absolute top-0 left-0 m-1.5 flex h-[calc(100%-0.75rem)] w-[264px] max-w-[84vw] flex-col px-3 py-4">
                 <div className="mb-4 flex items-center justify-between px-1.5">
                   <span className="flex items-center gap-2.5">
-                    <span className="solid flex h-8 w-8 items-center justify-center rounded-[11px]">
+                    <span className="solid flex h-8 w-8 items-center justify-center rounded-lg">
                       <HugeiconsIcon icon={Layers01Icon} className="h-4 w-4" />
                     </span>
                     <span className="font-display text-[15px] font-semibold text-ink">AetherHub</span>
@@ -523,7 +525,7 @@ export default function App() {
             }`}
           >
           {offline && (
-            <div className="mx-auto mb-4 flex max-w-[1100px] items-center gap-2 rounded-[var(--radius-ctl)] border border-err-line bg-err-soft px-3.5 py-2 text-[14px] text-err">
+            <div className="mx-auto mb-4 flex max-w-[1100px] items-center gap-2 rounded-lg border border-err-line bg-err-soft px-3.5 py-2 text-[14px] text-err">
               <HugeiconsIcon icon={WifiOff01Icon} className="h-4 w-4 shrink-0" />
               <span>{tx('Local backend is unreachable. Reconnecting automatically…', '本机后台服务暂未响应，正在自动重连…')}</span>
             </div>
@@ -597,24 +599,29 @@ export default function App() {
 
       {/* Deploy flow: a modal workbench over the current view */}
       {state && view === 'deploy' && (
-        <div className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto p-3 sm:p-6">
+        <div className="modal-scrim z-40 p-3 sm:p-6">
           <div
             className="scrim absolute inset-0"
             onClick={() => setView(deployReturnView === 'deploy' ? 'services' : deployReturnView)}
           />
-          <div className="surface-card relative z-10 flex w-full max-w-[1240px] flex-col p-4 sm:p-6 lg:h-[92dvh] lg:overflow-hidden">
-            <div className="mb-4 flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h2 className="page-title">{viewMeta.deploy.title}</h2>
-                <p className="page-sub mt-1.5 opacity-60">{viewMeta.deploy.subtitle}</p>
+          {/* Steps 1–2 are a compact dialog; the compute step needs the wide split view. */}
+          <div
+            className={`modal-panel z-10 p-4 transition-[max-width] duration-200 sm:p-6 ${
+              deployStep === 3 ? 'max-w-[1240px] lg:h-[92dvh] lg:overflow-hidden' : 'max-w-[760px]'
+            }`}
+          >
+            <div className="modal-head mb-4">
+              <div className="min-w-0 space-y-1">
+                <h2 className="modal-title">{viewMeta.deploy.title}</h2>
+                <p className="modal-desc">{viewMeta.deploy.subtitle}</p>
               </div>
               <button
                 type="button"
-                className="btn btn-quiet size-10 shrink-0"
+                className="btn btn-quiet size-8 shrink-0"
                 onClick={() => setView(deployReturnView === 'deploy' ? 'services' : deployReturnView)}
                 aria-label={tx('Close deploy', '关闭部署')}
               >
-                <HugeiconsIcon icon={Cancel01Icon} className="h-5 w-5" />
+                <HugeiconsIcon icon={Cancel01Icon} className="h-4 w-4" />
               </button>
             </div>
             <div className="min-h-0 flex-1">
@@ -627,6 +634,7 @@ export default function App() {
               onBack={() => setView(deployReturnView === 'deploy' ? 'services' : deployReturnView)}
               onOpenCompute={() => setView('compute')}
               onRefreshState={fetchState}
+              onStepChange={setDeployStep}
               onSubmitted={() => {
                 setView('services');
                 void fetchState();
@@ -683,7 +691,7 @@ export default function App() {
       {toast && (
         <div
           role="status"
-          className={`rise-in fixed bottom-4 left-4 right-4 z-50 rounded-[var(--radius-ctl)] border px-3.5 py-2 text-[14px] font-medium sm:left-auto sm:right-6 ${ toast.tone === 'error' ? 'border-err-line bg-err-soft text-err' : 'border-ink solid' }`}
+          className={`rise-in fixed bottom-4 left-4 right-4 z-50 rounded-lg border px-3.5 py-2 text-[14px] font-medium sm:left-auto sm:right-6 ${ toast.tone === 'error' ? 'border-err-line bg-err-soft text-err' : 'border-ink solid' }`}
         >
           {toast.msg}
         </div>

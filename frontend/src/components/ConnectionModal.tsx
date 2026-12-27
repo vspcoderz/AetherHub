@@ -450,12 +450,12 @@ img = client.images.generate(
 print(len(img.data[0].b64_json), img.data[0].revised_prompt)`;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/25 p-4 backdrop-blur-[2px]" onClick={onClose}>
+    <div className="modal-scrim" onClick={onClose}>
       <div
-        className="flex max-h-[86vh] w-full max-w-[630px] flex-col overflow-hidden rounded-2xl border border-line bg-surface"
+        className="modal-panel max-h-[86vh] max-w-[630px] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex shrink-0 items-center justify-between border-b border-line px-6 py-4">
+        <div className="modal-head shrink-0 border-b border-line px-6 py-4">
           <div>
             <p className="text-[14px] font-medium  text-ink-3">
               OpenAI / Anthropic Unified Gateway
@@ -467,13 +467,14 @@ print(len(img.data[0].b64_json), img.data[0].revised_prompt)`;
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-ink-3 hover:bg-surface-3 hover:text-ink"
+            className="btn btn-quiet size-8"
+            aria-label={tx('Close', '关闭')}
           >
             <HugeiconsIcon icon={Cancel01Icon} className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+        <div className="modal-body min-h-0 flex-1 overflow-y-auto px-6 py-5">
           {loading || !data ? (
             <div className="py-8 text-center text-[14px] text-ink-3">{tx('Loading credentials…', '正在读取密钥…')}</div>
           ) : (
@@ -528,7 +529,7 @@ print(len(img.data[0].b64_json), img.data[0].revised_prompt)`;
                 <div className="space-y-3">
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between gap-2 px-1">
-                      <span className="caption">'Base URL'</span>
+                      <span className="caption">{tx('Base URL', '基础地址')}</span>
                       <div className="flex items-center gap-2.5">
                         <button
                           type="button"
@@ -541,14 +542,14 @@ print(len(img.data[0].b64_json), img.data[0].revised_prompt)`;
                       </div>
                     </div>
                     <div className="field-block">
-                      <code className="block break-all font-mono text-[14px] text-ink-3">baseUrl</code>
+                      <code className="block break-all font-mono text-[14px] text-ink-3">{baseUrl}</code>
                     </div>
                   </div>
 
                   {mode === 'service' && data.model && (
                     <div className="space-y-1.5">
                     <div className="flex items-center justify-between gap-2 px-1">
-                      <span className="caption">'Model ID'</span>
+                      <span className="caption">{tx('Model ID', '模型 ID')}</span>
                       <div className="flex items-center gap-2.5">
                         <button
                           type="button"
@@ -561,7 +562,7 @@ print(len(img.data[0].b64_json), img.data[0].revised_prompt)`;
                       </div>
                     </div>
                     <div className="field-block">
-                      <code className="block break-all font-mono text-[14px] text-ink-3">data.model!</code>
+                      <code className="block break-all font-mono text-[14px] text-ink-3">{data.model}</code>
                     </div>
                   </div>
                   )}
@@ -591,7 +592,9 @@ print(len(img.data[0].b64_json), img.data[0].revised_prompt)`;
                       </div>
                     </div>
                     <div className="field-block">
-                      <code className="block break-all font-mono text-[14px] text-ink-3">showKey ? activeKey : `${activeKey.slice(0, 9)}${'•'.repeat(24)}`</code>
+                      <code className="block break-all font-mono text-[14px] text-ink-3">
+                        {showKey ? activeKey : `${activeKey.slice(0, 9)}${'•'.repeat(24)}`}
+                      </code>
                     </div>
                   </div>
 
@@ -630,9 +633,9 @@ print(len(img.data[0].b64_json), img.data[0].revised_prompt)`;
                         <button
                           type="button"
                           onClick={rotateMaster}
-                          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 font-medium text-ink-2 hover:bg-surface-3"
+                          className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1 font-medium text-ink-2 transition-colors hover:bg-surface-3"
                         >
-                          <HugeiconsIcon icon={RefreshIcon} className="h-3 w-3" />
+                          <HugeiconsIcon icon={RefreshIcon} className="h-3.5 w-3.5" />
                           {tx('Rotate Key', '重置密钥')}
                         </button>
                       </div>
@@ -641,7 +644,7 @@ print(len(img.data[0].b64_json), img.data[0].revised_prompt)`;
                         const aliasEntries = Object.entries(data.aliases || {});
                         const showAliasBody = aliasesOpen || aliasEntries.length > 0;
                         return (
-                          <div className="rounded-xl border border-line bg-surface-2 p-3">
+                          <div className="rounded-lg border border-line bg-surface-2 p-3">
                             <button
                               type="button"
                               onClick={() => setAliasesOpen((v) => !v)}
@@ -804,7 +807,7 @@ print(len(img.data[0].b64_json), img.data[0].revised_prompt)`;
                       })()}
 
                       {/* Collapsible Agent Compatibility & Context-Overflow Defense */}
-                      <div className="rounded-xl border border-line bg-surface-2 p-3">
+                      <div className="rounded-lg border border-line bg-surface-2 p-3">
                         <button
                           type="button"
                           onClick={() => setAgentSettingsOpen((v) => !v)}
@@ -1065,7 +1068,7 @@ print(len(img.data[0].b64_json), img.data[0].revised_prompt)`;
                         ))}
                       </div>
 
-                      <div className="overflow-hidden rounded-xl border border-line bg-surface-2">
+                      <div className="overflow-hidden rounded-lg border border-line bg-surface-2">
                         <div className="flex items-center justify-between gap-2 border-b border-line bg-surface px-3 py-2 text-[14px]">
                           <span className="truncate font-medium text-ink-2">{active.title}</span>
                           <div className="flex shrink-0 items-center gap-2">
